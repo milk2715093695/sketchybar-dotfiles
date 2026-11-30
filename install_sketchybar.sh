@@ -54,7 +54,7 @@ sync_icon_map() {
     fi
 
     {
-        echo "-- sketchybar-app-font v$version（由 install_sketchybar.sh 下载，请勿手改）"
+        echo "-- sketchybar-app-font v${version}（由 install_sketchybar.sh 下载，请勿手改）"
         cat "$tmp"
     } > "$tmp.new"
     mv "$tmp.new" "$target"
