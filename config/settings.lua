@@ -9,6 +9,13 @@ return {
     item_gap = 4,           -- 卡片间距：普通 item 左右各取一半，bracket 结构按需补齐
     content_padding = 8,    -- item 内部呼吸：icon/label 距 item 边缘
     font = require("config.default_font"),
+
+    bar = {
+        -- "auto" 读取 NSScreen.safeAreaInsets.top
+        -- 数字则强制覆盖，例如本机 0、M5 32
+        notch_offset = "auto",
+    },
+
     max_icons_per_ws = 5,   -- 每个 aerospace 的 workspaces 最多显示多少个图标
     max_menus = 15,         -- 最多显示 15 个菜单项
     menus_bin = "$CONFIG_DIR/helpers/menus/bin/menus",  -- menus helper 二进制（click_script/sbar.exec 中展开 $CONFIG_DIR）
