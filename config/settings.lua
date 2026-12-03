@@ -11,9 +11,8 @@ return {
     font = require("config.default_font"),
 
     bar = {
-        -- "auto" 读取 NSScreen.safeAreaInsets.top
-        -- 数字则强制覆盖，例如本机 0、M5 32
-        notch_offset = "auto",
+        -- 固定为 0：菜单栏自动隐藏，bar 基准位置已在屏幕顶部
+        notch_offset = 0,
     },
 
     max_icons_per_ws = 5,   -- 每个 aerospace 的 workspaces 最多显示多少个图标

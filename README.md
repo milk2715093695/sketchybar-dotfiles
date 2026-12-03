@@ -24,7 +24,7 @@
 
 ### 视觉依赖
 
-- JetBrainsMono Nerd Font
+- JBWenKaiMonoNFM（自制合并字体，来自 `milk2715093695/font-merge`）
 - sketchybar-app-font
 
 字体缺失时仍可启动，但文字或图标可能 fallback、缺字。
