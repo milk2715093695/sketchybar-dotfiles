@@ -24,7 +24,7 @@
 
 ### 视觉依赖
 
-- JBWenKaiMonoNFM（自制合并字体，来自 `milk2715093695/font-merge`）
+- JBWenKaiNerdFont（自制合并字体，来自 `milk2715093695/font-merge`；安装脚本只装 Regular、SemiBold、Bold、ExtraBold 四个字重）
 - sketchybar-app-font
 
 字体缺失时仍可启动，但文字或图标可能 fallback、缺字。

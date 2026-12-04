@@ -8,7 +8,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-MERGED_FONT_ASSET="JBWenKaiMonoNFM-Medium.ttf"
+MERGED_FONT_ASSETS="JBWenKaiNF-Regular.ttf JBWenKaiNF-SemiBold.ttf JBWenKaiNF-Bold.ttf JBWenKaiNF-ExtraBold.ttf"
 MERGED_FONT_LICENSES="JetBrainsMono-OFL.txt LXGWWenKai-OFL.txt"
 MERGED_FONT_URL="https://github.com/milk2715093695/font-merge/releases/latest/download"
 
@@ -77,60 +77,40 @@ font_sha256() {
 
 install_merged_font() {
     local font_dir="$HOME/Library/Fonts"
-    local target="$font_dir/$MERGED_FONT_ASSET"
-    local sums expected_sha actual_sha tmp_dir license
+    local sums name sha target tmp_dir
+    local updated=0
 
-    if ! sums="$(curl -fsSL "$MERGED_FONT_URL/SHA256SUMS" 2>/dev/null)"; then
-        echo "Warning: 无法获取合并字体校验和，保留现有字体"
-        return 0
-    fi
-
-    expected_sha="$(printf '%s\n' "$sums" | awk -v name="$MERGED_FONT_ASSET" '$2 == name { print $1; exit }')"
-    if [ -z "$expected_sha" ]; then
-        echo "Warning: 校验和列表中没有 $MERGED_FONT_ASSET，保留现有字体"
-        return 0
-    fi
-
-    if [ -f "$target" ] && [ "$(font_sha256 "$target")" = "$expected_sha" ]; then
-        echo "Merged font already up to date: $target"
-        return 0
-    fi
-
+    sums="$(curl -fsSL "$MERGED_FONT_URL/SHA256SUMS")"
     tmp_dir="$(mktemp -d)"
-    if ! curl -fsSL "$MERGED_FONT_URL/$MERGED_FONT_ASSET" -o "$tmp_dir/$MERGED_FONT_ASSET"; then
-        echo "Warning: 下载合并字体失败，保留现有字体"
-        rm -rf "$tmp_dir"
-        return 0
-    fi
-
-    actual_sha="$(font_sha256 "$tmp_dir/$MERGED_FONT_ASSET")"
-    if [ "$actual_sha" != "$expected_sha" ]; then
-        echo "Error: 合并字体校验失败：期望 $expected_sha，实际 $actual_sha"
-        rm -rf "$tmp_dir"
-        return 1
-    fi
-
     mkdir -p "$font_dir"
-    for license in $MERGED_FONT_LICENSES; do
-        curl -fsSL "$MERGED_FONT_URL/$license" -o "$tmp_dir/$license" 2>/dev/null ||
-            echo "Warning: 下载 $license 失败，请自行保留许可文件"
+
+    for name in $MERGED_FONT_ASSETS; do
+        sha="$(printf '%s\n' "$sums" | awk -v name="$name" '$2 == name { print $1 }')"
+        target="$font_dir/$name"
+        if [ -f "$target" ] && [ "$(font_sha256 "$target")" = "$sha" ]; then
+            continue
+        fi
+
+        curl -fsSL "$MERGED_FONT_URL/$name" -o "$tmp_dir/$name"
+        if [ "$(font_sha256 "$tmp_dir/$name")" != "$sha" ]; then
+            echo "Error: $name 校验失败"
+            rm -rf "$tmp_dir"
+            return 1
+        fi
+
+        mv -f "$tmp_dir/$name" "$target"
+        chmod 644 "$target"
+        updated=$((updated + 1))
     done
 
-    mv -f "$tmp_dir/$MERGED_FONT_ASSET" "$target"
-    chmod 644 "$target"
     for license in $MERGED_FONT_LICENSES; do
-        if [ -f "$tmp_dir/$license" ]; then
-            mv -f "$tmp_dir/$license" "$font_dir/$license"
-            chmod 644 "$font_dir/$license"
-        fi
+        curl -fsSL "$MERGED_FONT_URL/$license" -o "$font_dir/$license"
+        chmod 644 "$font_dir/$license"
     done
     rm -rf "$tmp_dir"
 
-    if command -v fc-cache >/dev/null 2>&1; then
-        fc-cache -f >/dev/null 2>&1 || true
-    fi
-
-    echo "Merged font updated: $target"
+    [ "$updated" -eq 0 ] || fc-cache -f >/dev/null 2>&1 || true
+    [ "$updated" -eq 0 ] && echo "Merged fonts already up to date" || echo "Merged fonts updated: $updated file(s)"
 }
 
 case "${1:-}" in
@@ -195,7 +175,9 @@ brew list lua &>/dev/null && print_status "OK" "lua" || print_status "FAIL" "lua
 brew list switchaudio-osx &>/dev/null && print_status "OK" "switchaudio-osx" || print_status "FAIL" "switchaudio-osx"
 brew list nowplaying-cli &>/dev/null && print_status "OK" "nowplaying-cli" || print_status "FAIL" "nowplaying-cli"
 brew list sketchybar &>/dev/null && print_status "OK" "sketchybar" || print_status "FAIL" "sketchybar"
-[ -f "$HOME/Library/Fonts/$MERGED_FONT_ASSET" ] && print_status "OK" "$MERGED_FONT_ASSET" || print_status "FAIL" "$MERGED_FONT_ASSET"
+for font in $MERGED_FONT_ASSETS; do
+    [ -f "$HOME/Library/Fonts/$font" ] && print_status "OK" "$font" || print_status "FAIL" "$font"
+done
 brew list --cask font-sketchybar-app-font &>/dev/null && print_status "OK" "font-sketchybar-app-font" || print_status "FAIL" "font-sketchybar-app-font"
 if [ -f "$SCRIPT_DIR/config/icon_map_generated.lua" ] || [ -f "$SCRIPT_DIR/config/icon_map_fallback.lua" ]; then
     print_status "OK" "icon_map (generated/fallback)"
